@@ -1,11 +1,19 @@
 <template>
-	<div>
-		<h2>Three.js 3D 테스트</h2>
-		<ThreeScene />
-	</div>
+	<AppHeader />
+
+	<main class="content">
+		<RouterView />
+	</main>
 </template>
 
 <script setup lang="ts">
-	import ThreeScene from "./ThreeScene.vue";
-	// import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+	import AppHeader from "./components/layout/AppHeader.vue";
 </script>
+
+<style scoped>
+	.content {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 24px;
+	}
+</style>

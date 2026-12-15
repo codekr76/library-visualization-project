@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "three": "^0.187.0",
-    "vue": "^3.5.44"
+    "vue": "^3.5.44",
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
