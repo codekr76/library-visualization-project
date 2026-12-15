@@ -96,15 +96,15 @@
 			shelfId: shelfList[shelfIndex].shelfId,
 			tier: Math.floor(bookIndex / 10) + 1, // 10권마다 한 층씩 올라감
 			position: bookIndex % 10, // 한 층에 최대 10권
-			status: "normal",
+			status: index === 0 ? "misplaced" : "normal",
 		};
 	});
 
 	// 객체별 원래 색상 저장
 	const originalColors = new Map<Three.Material, Three.Color>();
 
-	// 책 ID별 3D 객체 저장
-	const bookObjectMap = new Map<string, Three.Mesh>();
+	// 인스턴스별 원래 위치 및 크기 저장
+	const bookOriginalMatrices = new Map<number, Three.Matrix4>();
 
 	// InstanceMesh 객체 저장
 	let bookInstancedMesh: Three.InstancedMesh | null = null;
@@ -115,35 +115,85 @@
 	// 책 ID로 인스턴스 번호 찾기
 	const bookInstanceIdMap = new Map<string, number>();
 
-	// 책별 원래 색상 저장
-	const bookOriginalColors = new Map<number, Three.Color>();
-
 	// 선택된 책의 인스턴스 번호
-	let selectedBoookInstanceId: number | null = null;
+	let selectedBookInstanceId: number | null = null;
 
 	// 책 상태 변경 함수
 	const updateBookStatus = (bookId: string, status: Book["status"]) => {
 		// 1. bookId로 책 데이터 찾기
 		const bookData = bookList.find((item) => item.bookId === bookId);
 
-		if (!bookData) return;
+		if (!bookData) {
+			console.log("책 데이터를 찾을 수 없습니다:", bookId);
+			return;
+		}
 
-		// 2. 책 데이터의 상태 변경
+		// 2. bookId로 인스턴스 번호 찾기
+		const instanceId = bookInstanceIdMap.get(bookId);
+
+		if (instanceId === undefined) {
+			console.log("인스턴스를 찾을 수 없습니다:", bookId);
+			return;
+		}
+
+		// 3. InstanceMesh 확인
+		if (!bookInstancedMesh) return;
+
+		// 4. 책 데이터 상태 변경
 		bookData.status = status;
 
-		// 3. Map 에서 3D 객체 찾기
-		const book = bookObjectMap.get(bookId);
+		// 5. 상태에 따른 색상 결정
+		const color = new Three.Color();
 
-		if (!book) return;
-
-		// 4. 상태에 따라 색상 변경
 		if (status === "normal") {
-			(book.material as Three.MeshStandardMaterial).color.set(0x006400); // 초록색
+			color.setHex(0x006400); // 초록색
 		} else if (status === "misplaced") {
-			(book.material as Three.MeshStandardMaterial).color.set(0xff0000); // 빨간색
+			color.setHex(0xff0000); // 빨간색
 		}
-		// 5. missing 상태면 숨기기
-		book.visible = status !== "missing";
+
+		// 6.InstancedMesh 색상 변경
+		bookInstancedMesh.setColorAt(instanceId, color);
+
+		// 7. 책 상태에 따른 행렬 변경
+		const matrix = new Three.Matrix4();
+
+		if (status === "missing") {
+			// 원래 행렬 가져오기
+			const originalMatrix = bookOriginalMatrices.get(instanceId);
+
+			if (!originalMatrix) return;
+
+			matrix.copy(originalMatrix);
+
+			// 위치, 회전, 크기 분리
+			const position = new Three.Vector3();
+			const quaternion = new Three.Quaternion();
+			const scale = new Three.Vector3();
+
+			matrix.decompose(position, quaternion, scale);
+		} else {
+			// 정상 또는 오배치
+			const originalMatrix = bookOriginalMatrices.get(instanceId);
+
+			if (!originalMatrix) return;
+
+			matrix.copy(originalMatrix);
+		}
+
+		// 8. InstancedMesh에 행렬 적용
+		bookInstancedMesh.setMatrixAt(instanceId, matrix);
+
+		// 9. GPU 업데이트
+		bookInstancedMesh.instanceMatrix.needsUpdate = true;
+
+		if (bookInstancedMesh.instanceColor) {
+			bookInstancedMesh.instanceColor.needsUpdate = true;
+		}
+
+		// 10. 선택된 책 정보도 최신 상태로 갱신
+		if (selectedBook.value?.bookId === bookId) {
+			selectedBook.value = { ...bookData };
+		}
 	};
 
 	// 객체 하이라이트 함수
@@ -216,26 +266,28 @@
 		}
 	};
 
-	// InstancedMEsh 책 하이라이트
+	/**
+	 * 도서 상태에 따른 기본 색상 반환
+	 */
+	const getBookStatusColor = (status: Book["status"]) => {
+		if (status === "misplaced") {
+			return new Three.Color(0xff0000);
+		}
+
+		return new Three.Color(0x006400);
+	};
+
+	/**
+	 * InstancedMesh 책 하이라이트
+	 */
 	const highlightBookInstance = (instanceId: number) => {
 		if (!bookInstancedMesh) return;
 
 		// 이전에 선택한 책의 색상 복구
-		if (selectedBoookInstanceId !== null) {
-			const originalColor = bookOriginalColors.get(
-				selectedBoookInstanceId,
-			);
-
-			if (originalColor) {
-				bookInstancedMesh.setColorAt(
-					selectedBoookInstanceId,
-					originalColor,
-				);
-			}
-		}
+		unhighlightBookInstance();
 
 		// 새로 선택한 책의 인스턴스 번호 저장
-		selectedBoookInstanceId = instanceId;
+		selectedBookInstanceId = instanceId;
 
 		// 선택한 책을 노란색으로 변경
 		bookInstancedMesh.setColorAt(instanceId, new Three.Color(0xffff00));
@@ -246,22 +298,31 @@
 		}
 	};
 
-	// InstancedMesh 책 하이라이트 해제
-	const unhightlightBookInstance = () => {
+	/**
+	 * InstancedMesh 책 하이라이트 해제
+	 */
+	const unhighlightBookInstance = () => {
 		if (!bookInstancedMesh) return;
-		if (selectedBoookInstanceId === null) return;
 
-		const originalColor = bookOriginalColors.get(selectedBoookInstanceId);
+		if (selectedBookInstanceId === null) return;
 
-		if (originalColor) {
-			bookInstancedMesh.setColorAt(
-				selectedBoookInstanceId,
-				originalColor,
-			);
+		// 선택 해제할 책의 인스턴스 번호
+		const instanceId = selectedBookInstanceId;
+
+		// 해당 인스턴스의 책 데이터 조회
+		const bookData = instanceBookMap.get(instanceId);
+
+		if (bookData) {
+			// 현재 도서 상태에 맞는 색상 복구
+			const originalColor = getBookStatusColor(bookData.status);
+
+			bookInstancedMesh.setColorAt(instanceId, originalColor);
 		}
 
-		selectedBoookInstanceId = null;
+		// 선택 상태 초기화
+		selectedBookInstanceId = null;
 
+		// GPU 업데이트
 		if (bookInstancedMesh.instanceColor) {
 			bookInstancedMesh.instanceColor.needsUpdate = true;
 		}
@@ -319,13 +380,6 @@
 			// 광선과 3D 객체의 교차 여부 검사
 			const intersects = raycaster.intersectObjects(scene.children, true);
 
-			console.log("교차한 객체:", intersects);
-
-			// 교차한 객체의 이름 출력
-			intersects.forEach((item, index) => {
-				console.log(`객체 ${index + 1}:`, item.object.name);
-			});
-
 			// 가장 가까운 객체 선택 및 하이라이트 적용
 			// 교차한 객체가 있다면
 			if (intersects.length > 0) {
@@ -344,8 +398,10 @@
 					const bookData = instanceBookMap.get(instanceId);
 
 					if (bookData) {
-						// 기존 책 및 서가 선택 초기화
-						unhightlightBookInstance();
+						// 책 하이라이트 해제
+						unhighlightBookInstance();
+
+						// 서가 하이라이트 해제
 						unhighlightObject();
 
 						selectedShelfId.value = null;
@@ -372,7 +428,7 @@
 					// 4. 서가를 클릭한 경우
 					if (shelfObject) {
 						// 기존 책 하이라이트 해제
-						unhightlightBookInstance();
+						unhighlightBookInstance();
 
 						// 기존 선택 초기화
 						unhighlightObject();
@@ -393,10 +449,19 @@
 							) ?? null;
 
 						console.log("선택된 서가 ID:", selectedShelfId.value);
+					} else {
+						// 책도 서가도 아닌 객체 클릭 시 선택 해제
+						unhighlightBookInstance();
+						unhighlightObject();
+
+						selectedShelfId.value = null;
+						selectedShelf.value = null;
+						selectedBook.value = null;
 					}
 				}
 			} else {
 				// 교차한 객체가 없다면 선택 해제
+				unhighlightBookInstance();
 				unhighlightObject();
 
 				selectedShelfId.value = null;
@@ -566,12 +631,8 @@
 
 					dummy.rotation.set(0, 0, 0);
 
-					// missing 상태는 크기를 0으로 설정하여 숨김
-					if (bookData.status === "missing") {
-						dummy.scale.set(0, 0, 0);
-					} else {
-						dummy.scale.set(1, 1, 1);
-					}
+					// 모든 책은 우선 정상 크기로 생성
+					dummy.scale.set(1, 1, 1);
 
 					// 책의 로컬 행렬 생성
 					dummy.updateMatrix();
@@ -584,8 +645,33 @@
 						dummy.matrix,
 					);
 
-					// InstancedMesh에 위치 적용
-					bookInstancedMesh!.setMatrixAt(instanceCount, worldMatrix);
+					// 1. 책의 원래 행렬 저장
+					bookOriginalMatrices.set(
+						instanceCount,
+						worldMatrix.clone(),
+					);
+
+					// 2. 실제 화면에 적용할 행렬
+					const displayMatrix = worldMatrix.clone();
+
+					// 3. 분실 도서는 크기를 0으로 설정
+					if (bookData.status === "missing") {
+						const position = new Three.Vector3();
+						const quaternion = new Three.Quaternion();
+						const scale = new Three.Vector3();
+
+						displayMatrix.decompose(position, quaternion, scale);
+
+						scale.set(0, 0, 0);
+
+						displayMatrix.compose(position, quaternion, scale);
+					}
+
+					// 4. InstancedMesh 에 적용
+					bookInstancedMesh!.setMatrixAt(
+						instanceCount,
+						displayMatrix,
+					);
 
 					// 책 상태에 따른 색상 설정
 					if (bookData.status === "misplaced") {
@@ -602,9 +688,6 @@
 
 					// 책 ID와 인스턴스 번호 연결
 					bookInstanceIdMap.set(bookData.bookId, instanceCount);
-
-					// 원래 색상 저장
-					bookOriginalColors.set(instanceCount, color.clone());
 
 					instanceCount++;
 				});
