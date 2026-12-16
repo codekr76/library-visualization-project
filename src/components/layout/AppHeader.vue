@@ -3,6 +3,7 @@
 		{ label: "메인", to: "/" },
 		{ label: "2D 평면도", to: "/floor-plan" },
 		{ label: "3D 서가", to: "/three" },
+		{ label: "2D 평면도 프로토타입", to: "/floor-plan-prototype" },
 	];
 </script>
 

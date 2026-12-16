@@ -21,6 +21,12 @@ const router = createRouter({
 			component: () => import("../views/ThreeView.vue"),
 			meta: { title: "3D 서가" },
 		},
+		{
+			path: "/floor-plan-prototype",
+			name: "floor-plan-prototype",
+			component: () => import("../views/FloorPlanPrototypeView.vue"),
+			meta: { title: "2D 평면도 프로토타입" },
+		},
 	],
 });
 
