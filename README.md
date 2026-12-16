@@ -1,6 +1,6 @@
 # library-visualization-project
 
-Vue 3와 TypeScript를 활용해 **2D SVG 도서관 평면도**와 **3D 서가 시각화**를 단계별로 구현하는 실습 프로젝트입니다.
+Vue 3와 TypeScript를 활용해 **2D SVG 도서관 평면도**와 **3D 서가 시각화**를 단계별로 구현하는 프로젝트입니다.
 
 ## 주요 기술 스택
 - **Frontend:** Vue 3 (`<script setup>`), TypeScript, Vite
@@ -22,11 +22,11 @@ Vue 3와 TypeScript를 활용해 **2D SVG 도서관 평면도**와 **3D 서가 �
 - [x] STEP 2-5: `OrbitControls`로 마우스 회전·확대·축소·이동 구현
 
 ### STEP 3. Raycaster를 이용한 3D 서가 클릭 및 선택 (완료)
-- [ ] STEP 3-1: Raycaster 생성 및 마우스 좌표 변환
-- [ ] STEP 3-1: 3D 객체 교차 판정 구현
-- [ ] STEP 3-2: GLB 모델 내부 Mesh 탐색 및 객체 식별
-- [ ] STEP 3-3: 선택된 객체 하이라이트 및 선택 해제
-- [ ] STEP 3-4: Vue의 ref 상태와 선택된 서가 정보 연동
+- [x] STEP 3-1: Raycaster 생성 및 마우스 좌표 변환
+- [x] STEP 3-2: 3D 객체 교차 판정 구현
+- [x] STEP 3-3: GLB 모델 내부 Mesh 탐색 및 객체 식별
+- [x] STEP 3-4: 선택된 객체 하이라이트 및 선택 해제
+- [x] STEP 3-5: Vue의 ref 상태와 선택된 서가 정보 연동
 
 ### STEP 4. 책 데이터 동적 배치 (완료)
 - [x] **STEP 4-1:** 서가 모델 복제 및 배치
@@ -55,3 +55,14 @@ Vue 3와 TypeScript를 활용해 **2D SVG 도서관 평면도**와 **3D 서가 �
 ### STEP 7. 실제 도서관 평면도와 3D 서가 연동 (진행 예정)
 - [ ] STEP 7-1: 2D 평면도와 3D 서가 데이터·선택 상태 연동 구조 설계
 - [ ] STEP 7-2: 평면도 선택과 3D 시점/하이라이트 동기화 구현
+
+### STEP 8. 2D 평면도 기반 서가 연동 프로토타입 (진행 중)
+
+**평면도 준비 및 좌표 측정 도구**
+- [x] Mediathek Puzzle 평면도 JPG 준비
+- [x] JPG의 실제 픽셀 크기 확인 (1024 × 1055px)
+- [x] Vue3 화면에 JPG 표시
+- [x] 마우스 클릭으로 좌표를 확인하는 임시 도구 개발
+- [ ] 서가별 좌표 측정
+- [ ] 측정한 좌표를 서가 데이터에 저장
+- [ ] SVG 영역과 오배치 도서 데이터 연결
