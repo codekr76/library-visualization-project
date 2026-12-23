@@ -5,7 +5,12 @@
 
 		<div class="cards">
 			<RouterLink to="/floor-plan" class="card">
-				<h3>2D 평면도</h3>
+				<h3>2D 평면도 v1</h3>
+				<p>도서관 구역별 서가 현황</p>
+			</RouterLink>
+
+			<RouterLink to="/floor-plan-prototype" class="card">
+				<h3>2D 평면도 v2</h3>
 				<p>도서관 구역별 서가 현황</p>
 			</RouterLink>
 

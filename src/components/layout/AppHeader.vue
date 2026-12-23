@@ -1,9 +1,11 @@
 <script setup lang="ts">
 	const menus = [
 		{ label: "메인", to: "/" },
-		{ label: "2D 평면도", to: "/floor-plan" },
+		{ label: "2D 평면도 v1", to: "/floor-plan" },
+		{ label: "2D 평면도 v2", to: "/floor-plan-prototype" },
+		{ label: "2D 평면도 편집", to: "/floor-plan-editor" },
+
 		{ label: "3D 서가", to: "/three" },
-		{ label: "2D 평면도 프로토타입", to: "/floor-plan-prototype" },
 	];
 </script>
 
